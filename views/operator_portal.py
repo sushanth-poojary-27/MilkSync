@@ -1,8 +1,13 @@
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 import streamlit as st
 import pandas as pd
 from datetime import datetime
 from core.dynamic_pricing import calculate_milk_rate, calculate_payout
 from core.anomaly_engine import detect_synthetic_milk_anomaly
+from database.db import save_table
 
 def render_operator_portal():
     user = st.session_state.current_user
@@ -57,6 +62,8 @@ def render_operator_portal():
                             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M")
                         }
                         st.session_state.collections_db = pd.concat([pd.DataFrame([new_col]), st.session_state.collections_db], ignore_index=True)
+                        save_table(st.session_state.collections_db, "collections.csv")
+                        
                         if anomaly['flagged']:
                             st.warning(f"Recorded! ⚠️ Anomaly Flagged: {anomaly['reason']}")
                         else:
@@ -86,11 +93,13 @@ def render_operator_portal():
                     if col_btn1.button("✅ Approve", key=f"app_{p_farmer['farmer_id']}"):
                         f_idx = st.session_state.farmers_db[st.session_state.farmers_db['farmer_id'] == p_farmer['farmer_id']].index[0]
                         st.session_state.farmers_db.at[f_idx, 'status'] = 'APPROVED'
+                        save_table(st.session_state.farmers_db, "farmers.csv")
                         st.rerun()
                         
                     if col_btn2.button("❌ Reject", key=f"rej_{p_farmer['farmer_id']}"):
                         f_idx = st.session_state.farmers_db[st.session_state.farmers_db['farmer_id'] == p_farmer['farmer_id']].index[0]
                         st.session_state.farmers_db.at[f_idx, 'status'] = 'REJECTED'
+                        save_table(st.session_state.farmers_db, "farmers.csv")
                         st.rerun()
                     st.divider()
 
@@ -106,6 +115,7 @@ def render_operator_portal():
                 if rem_fid:
                     f_idx = st.session_state.farmers_db[st.session_state.farmers_db['farmer_id'] == rem_fid].index[0]
                     st.session_state.farmers_db.at[f_idx, 'status'] = 'DEACTIVATED'
+                    save_table(st.session_state.farmers_db, "farmers.csv")
                     st.success(f"Farmer {rem_fid} deactivated.")
                     st.rerun()
 
@@ -139,6 +149,7 @@ def render_operator_portal():
                     "expense_date": datetime.now().strftime("%Y-%m-%d")
                 }
                 st.session_state.expenses_db = pd.concat([pd.DataFrame([new_e]), st.session_state.expenses_db], ignore_index=True)
+                save_table(st.session_state.expenses_db, "expenses.csv")
                 st.success("Expense logged.")
                 st.rerun()
                 

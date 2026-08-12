@@ -1,7 +1,12 @@
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 from datetime import datetime, timedelta
+from database.db import save_table
 
 def render_farmer_portal():
     user = st.session_state.current_user
@@ -61,8 +66,8 @@ def render_farmer_portal():
     with tab3:
         st.subheader("Manage Profile & Herd Info")
         with st.form("profile_form"):
-            new_phone = st.text_input("Contact Number", value=user['phone_number'])
-            new_address = st.text_area("Delivery / Farm Address", value=user['address'])
+            new_phone = st.text_input("Contact Number", value=str(user['phone_number']))
+            new_address = st.text_area("Delivery / Farm Address", value=str(user['address']))
             new_cattle = st.number_input("Registered Cattle Count", min_value=1, value=int(user['registered_cattle_count']))
             
             if st.form_submit_button("Update Profile Details"):
@@ -71,4 +76,6 @@ def render_farmer_portal():
                 st.session_state.farmers_db.at[idx, 'address'] = new_address
                 st.session_state.farmers_db.at[idx, 'registered_cattle_count'] = new_cattle
                 st.session_state.current_user['registered_cattle_count'] = new_cattle
+                
+                save_table(st.session_state.farmers_db, "farmers.csv")
                 st.success("Profile updated successfully!")
