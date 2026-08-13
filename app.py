@@ -6,37 +6,51 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 
+from database.db import load_or_seed
 from core.auth import authenticate_farmer, register_farmer, authenticate_operator
 from views.farmer_portal import render_farmer_portal
 from views.operator_portal import render_operator_portal
 from views.govt_portal import render_govt_portal
+
+st.set_page_config(page_title="MilkSync Supply Chain Platform", page_icon="🥛", layout="wide")
+
+# Persistent File-Backed Seed Loads
+SEED_FARMERS = [
+    {"farmer_id": "FARM-101", "center_id": "CENTER-PUNE", "full_name": "Ramesh Patil", "phone_number": "9876543210", "password": "pass", "address": "Haveli, Pune", "district": "Pune", "registered_cattle_count": 3, "status": "APPROVED"},
+    {"farmer_id": "FARM-102", "center_id": "CENTER-PUNE", "full_name": "Suresh Kumar", "phone_number": "9876543211", "password": "pass", "address": "Shirur, Pune", "district": "Pune", "registered_cattle_count": 2, "status": "APPROVED"},
+    {"farmer_id": "FARM-103", "center_id": "CENTER-KOLHAPUR", "full_name": "Ganesh Shinde", "phone_number": "9876543212", "password": "pass", "address": "Karveer, Kolhapur", "district": "Kolhapur", "registered_cattle_count": 4, "status": "APPROVED"},
+    {"farmer_id": "FARM-104", "center_id": "CENTER-PUNE", "full_name": "Anil Deshmukh", "phone_number": "9876543213", "password": "pass", "address": "Baramati, Pune", "district": "Pune", "registered_cattle_count": 2, "status": "PENDING"}
+]
+
+SEED_CENTERS = [
+    {"center_id": "CENTER-PUNE", "center_name": "Pune Central Milk Hub", "district": "Pune", "operator_passcode": "admin123"},
+    {"center_id": "CENTER-KOLHAPUR", "center_name": "Kolhapur Co-Op Union", "district": "Kolhapur", "operator_passcode": "admin123"},
+    {"center_id": "CENTER-SANGLI", "center_name": "Sangli Dairy Federation", "district": "Sangli", "operator_passcode": "admin123"}
+]
+
+SEED_COLLECTIONS = [
+    {"txn_id": "TXN1001", "farmer_id": "FARM-101", "center_id": "CENTER-PUNE", "shift": "Morning", "liters": 18.5, "fat_percentage": 4.2, "snf_percentage": 8.5, "rate_per_liter": 42.5, "total_payout": 786.25, "status": "Normal", "collection_date": "2026-08-12", "timestamp": "2026-08-12 06:30"},
+    {"txn_id": "TXN1002", "farmer_id": "FARM-102", "center_id": "CENTER-PUNE", "shift": "Morning", "liters": 85.0, "fat_percentage": 2.1, "snf_percentage": 6.8, "rate_per_liter": 30.0, "total_payout": 2550.0, "status": "⚠️ High Risk (Anomaly)", "collection_date": "2026-08-12", "timestamp": "2026-08-12 07:15"},
+    {"txn_id": "TXN1003", "farmer_id": "FARM-103", "center_id": "CENTER-KOLHAPUR", "shift": "Morning", "liters": 22.0, "fat_percentage": 4.5, "snf_percentage": 8.7, "rate_per_liter": 45.0, "total_payout": 990.0, "status": "Normal", "collection_date": "2026-08-12", "timestamp": "2026-08-12 07:45"}
+]
+
+SEED_EXPENSES = [
+    {"expense_id": 1, "center_id": "CENTER-PUNE", "category": "Logistics & Chilling", "amount": 4500.0, "expense_date": "2026-08-10"},
+    {"expense_id": 2, "center_id": "CENTER-KOLHAPUR", "category": "Testing Chemicals", "amount": 1200.0, "expense_date": "2026-08-11"}
+]
+
+# Load permanently saved data (or seed on first run)
 if 'farmers_db' not in st.session_state:
-    st.session_state.farmers_db = pd.DataFrame([
-        {"farmer_id": "FARM-101", "center_id": "CENTER-PUNE", "full_name": "Ramesh Patil", "phone_number": "9876543210", "password": "pass", "address": "Haveli, Pune", "district": "Pune", "registered_cattle_count": 3, "status": "APPROVED"},
-        {"farmer_id": "FARM-102", "center_id": "CENTER-PUNE", "full_name": "Suresh Kumar", "phone_number": "9876543211", "password": "pass", "address": "Shirur, Pune", "district": "Pune", "registered_cattle_count": 2, "status": "APPROVED"},
-        {"farmer_id": "FARM-103", "center_id": "CENTER-KOLHAPUR", "full_name": "Ganesh Shinde", "phone_number": "9876543212", "password": "pass", "address": "Karveer, Kolhapur", "district": "Kolhapur", "registered_cattle_count": 4, "status": "APPROVED"},
-        {"farmer_id": "FARM-104", "center_id": "CENTER-PUNE", "full_name": "Anil Deshmukh", "phone_number": "9876543213", "password": "pass", "address": "Baramati, Pune", "district": "Pune", "registered_cattle_count": 2, "status": "PENDING"}
-    ])
+    st.session_state.farmers_db = load_or_seed("farmers.csv", SEED_FARMERS)
 
 if 'centers_db' not in st.session_state:
-    st.session_state.centers_db = pd.DataFrame([
-        {"center_id": "CENTER-PUNE", "center_name": "Pune Central Milk Hub", "district": "Pune", "operator_passcode": "admin123"},
-        {"center_id": "CENTER-KOLHAPUR", "center_name": "Kolhapur Co-Op Union", "district": "Kolhapur", "operator_passcode": "admin123"},
-        {"center_id": "CENTER-SANGLI", "center_name": "Sangli Dairy Federation", "district": "Sangli", "operator_passcode": "admin123"}
-    ])
+    st.session_state.centers_db = load_or_seed("centers.csv", SEED_CENTERS)
 
 if 'collections_db' not in st.session_state:
-    st.session_state.collections_db = pd.DataFrame([
-        {"txn_id": "TXN1001", "farmer_id": "FARM-101", "center_id": "CENTER-PUNE", "shift": "Morning", "liters": 18.5, "fat_percentage": 4.2, "snf_percentage": 8.5, "rate_per_liter": 42.5, "total_payout": 786.25, "status": "Normal", "collection_date": "2026-08-12", "timestamp": "2026-08-12 06:30"},
-        {"txn_id": "TXN1002", "farmer_id": "FARM-102", "center_id": "CENTER-PUNE", "shift": "Morning", "liters": 85.0, "fat_percentage": 2.1, "snf_percentage": 6.8, "rate_per_liter": 30.0, "total_payout": 2550.0, "status": "⚠️ High Risk (Anomaly)", "collection_date": "2026-08-12", "timestamp": "2026-08-12 07:15"},
-        {"txn_id": "TXN1003", "farmer_id": "FARM-103", "center_id": "CENTER-KOLHAPUR", "shift": "Morning", "liters": 22.0, "fat_percentage": 4.5, "snf_percentage": 8.7, "rate_per_liter": 45.0, "total_payout": 990.0, "status": "Normal", "collection_date": "2026-08-12", "timestamp": "2026-08-12 07:45"}
-    ])
+    st.session_state.collections_db = load_or_seed("collections.csv", SEED_COLLECTIONS)
 
 if 'expenses_db' not in st.session_state:
-    st.session_state.expenses_db = pd.DataFrame([
-        {"expense_id": 1, "center_id": "CENTER-PUNE", "category": "Logistics & Chilling", "amount": 4500.0, "expense_date": "2026-08-10"},
-        {"expense_id": 2, "center_id": "CENTER-KOLHAPUR", "category": "Testing Chemicals", "amount": 1200.0, "expense_date": "2026-08-11"}
-    ])
+    st.session_state.expenses_db = load_or_seed("expenses.csv", SEED_EXPENSES)
 
 if 'authenticated_user' not in st.session_state:
     st.session_state.authenticated_user = None
